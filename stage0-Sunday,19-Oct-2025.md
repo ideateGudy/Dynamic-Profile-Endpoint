@@ -95,4 +95,4 @@ Instructions to run locally
 
 Submission Link: [Submission link](https://forms.gle/cqXmjZwzRr4rchYBA)
 Submission Deadline: Deadline: Sunday, 19 Oct 2025 GMT+1 (WAT)
-Good luck, Backend Wizards! :rocket:
+Good luck, Backend Wizards! 🚀

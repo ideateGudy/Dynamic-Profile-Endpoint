@@ -7,13 +7,12 @@ export const errorHandler = (
     res: Response,
     next: NextFunction
 ): void => {
-    const statusCode = err.statusCode || 500;
+    let statusCode = err.statusCode || 500;
     let message = err.message || "Internal Server Error";
     const environment = process.env.NODE_ENV || "production";
 
     if (err instanceof customApiError) {
         res.status(statusCode).json({
-            code: statusCode,
             status: "error",
             message,
             stack: environment === "development" ? err.stack : undefined,
@@ -26,31 +25,37 @@ export const errorHandler = (
         // console.error('Axios Error:', err);
 
         if (err.code === "ECONNABORTED" || err.code === "ETIMEDOUT") {
-            message = "Failed to fetch a cat fact due to a network timeout.";
-        } else if (err.code === "ERR_NETWORK") {
-            message = "Network error occurred while trying to fetch a cat fact.";
+            statusCode = 504;
+            message = "Connection to the external API timed out or was aborted";
+        } else if (err.code === "ERR_NETWORK" || err.code === "ENOTFOUND") {
+            statusCode = 503;
+            message = "Network error while trying to reach the external API.";
         } else if (err.code === "ERR_BAD_REQUEST") {
-            message = "Bad request, error occurred while fetching a cat fact.";
+            statusCode = 400;
+            message = "Bad request, please check the request parameters.";
         } else if (err.response) {
-            message = "The Cat Facts API returned an error.";
-        } else {
-            message = "There was an unknown issue fetching a cat fact.";
+            statusCode = 502;
+            message = "Bad Gateway: Error response from external API.";
+        }else {
+            statusCode = 500;
+            message = "An unexpected error occurred while processing the request.";
         }
 
-        res.status(err.response?.status || 502).json({
-            code: err.response?.status || 502,
+
+        res.status(statusCode || 500).json({
+            code: err.code,
             status: "error",
-            message: message || "Bad Gateway: Error in external API request",
+            message,
             stack: environment === "development" ? err.stack : undefined,
         });
 
         return;
     }
 
-    res.status(statusCode).json({
-        code: statusCode,
+    res.status(statusCode || 500).json({
+        code: err.code,
         status: "error",
-        message,
+        message : message || "Internal Server Error",
         stack: environment === "development" ? err.stack : undefined,
     });
 };
